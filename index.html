@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎁 Sorpresa de Viaje</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-r from-pink-200 via-purple-200 to-blue-200 min-h-screen flex items-center justify-center font-sans">
+
+  <!-- Portada -->
+  <div id="portada" class="max-w-xl w-full bg-white rounded-2xl shadow-xl p-6 text-center">
+    <h1 class="text-4xl font-bold mb-4 animate-bounce">🎉 ¡Sorpresa! 🎉</h1>
+    <p class="text-xl mb-6">Estamos preparando un viaje especial. ¿Puedes adivinar a dónde vamos?</p>
+    <button id="startBtn" class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded-lg text-lg">✈️ Comenzar juego</button>
+  </div>
+
+  <!-- Juego -->
+  <div id="juego" class="hidden max-w-xl w-full bg-white rounded-2xl shadow-xl p-6 text-center">
+    <h1 class="text-3xl font-bold mb-4">🔍 Adivina la ciudad</h1>
+    <p class="mb-4 text-lg">Tienes 20 segundos por pista ⏳</p>
+
+    <div id="pistaContainer" class="mb-6">
+      <p id="pistaTexto" class="text-2xl font-semibold mb-2">🔎 Pista aquí</p>
+      <p id="timer" class="text-lg font-bold text-red-500 mb-4"></p>
+    </div>
+
+    <input type="text" id="respuesta" placeholder="Escribe la ciudad aquí" class="border-2 border-purple-400 rounded-lg p-2 mb-4 w-full text-center text-lg">
+    <button id="submitBtn" class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded-lg mb-4">✅ Adivinar</button>
+    <button id="nextBtn" class="hidden bg-pink-500 hover:bg-pink-600 text-white font-bold py-2 px-4 rounded-lg">➡️ Siguiente pista</button>
+    <p id="feedback" class="text-lg font-semibold mb-4"></p>
+
+    <!-- Final -->
+    <div id="finalImages" class="hidden mt-6 flex flex-col gap-4">
+      <h2 class="text-2xl font-bold mb-2">¡Sorpresa! 🌍 Estas son nuestras ciudades:</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Toulouse_vue_depuis_les_hauteurs.jpg/320px-Toulouse_vue_depuis_les_hauteurs.jpg" class="rounded-xl shadow-lg"><p class="text-center font-semibold">Toulouse</p></div>
+        <div><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Carcassonne_Cité_vue_depuis_la_Cité.jpg/320px-Carcassonne_Cité_vue_depuis_la_Cité.jpg" class="rounded-xl shadow-lg"><p class="text-center font-semibold">Carcassonne</p></div>
+        <div><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Perpignan_vue_de_la_cathedrale.jpg/320px-Perpignan_vue_de_la_cathedrale.jpg" class="rounded-xl shadow-lg"><p class="text-center font-semibold">Perpiñán</p></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // 15 pistas: 5 para cada ciudad
+  const pistas = [
+    // Toulouse
+    { ciudad: "Toulouse", texto: "🚀 Coordenadas aproximadas: 43.6°N, 1.44°E" },
+    { ciudad: "Toulouse", texto: "📞 Prefijo telefónico: +33 5" },
+    { ciudad: "Toulouse", texto: "🎨 Apodada 'La Ville Rose' por sus edificios de ladrillo rosa" },
+    { ciudad: "Toulouse", texto: "✈️ Famosa por su industria aeroespacial y Airbus" },
+    { ciudad: "Toulouse", texto: "🌉 Ciudad atravesada por el río Garona" },
+    
+    // Carcassonne
+    { ciudad: "Carcassonne", texto: "🏰 Coordenadas aproximadas: 43.21°N, 2.35°E" },
+    { ciudad: "Carcassonne", texto: "⚔️ Ciudad amurallada medieval perfectamente conservada" },
+    { ciudad: "Carcassonne", texto: "📞 Prefijo telefónico: +33 4" },
+    { ciudad: "Carcassonne", texto: "🛡️ Escenario de muchas historias de caballeros y castillos" },
+    { ciudad: "Carcassonne", texto: "🎉 Famosa por su festival de música medieval" },
+
+    // Perpiñán
+    { ciudad: "Perpiñan", texto: "🌞 Coordenadas aproximadas: 42.69°N, 2.89°E" },
+    { ciudad: "Perpiñan", texto: "🎭 Influencia catalana evidente en su arquitectura y gastronomía" },
+    { ciudad: "Perpiñan", texto: "📞 Prefijo telefónico: +33 4" },
+    { ciudad: "Perpiñan", texto: "🏖️ Cerca del mar Mediterráneo, clima cálido" },
+    { ciudad: "Perpiñan", texto: "🏟️ Destaca por su Palais des Rois de Majorque" },
+  ];
+
+  let currentIndex = 0;
+  let timer;
+  let timeLeft = 20;
+
+  const portada = document.getElementById("portada");
+  const startBtn = document.getElementById("startBtn");
+  const juego = document.getElementById("juego");
+  const pistaTexto = document.getElementById("pistaTexto");
+  const timerEl = document.getElementById("timer");
+  const feedback = document.getElementById("feedback");
+  const respuesta = document.getElementById("respuesta");
+  const submitBtn = document.getElementById("submitBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const finalImages = document.getElementById("finalImages");
+
+  function startTimer() {
+    timeLeft = 20;
+    timerEl.textContent = `⏳ Tiempo restante: ${timeLeft}s`;
+    timer = setInterval(() => {
+      timeLeft--;
+      timerEl.textContent = `⏳ Tiempo restante: ${timeLeft}s`;
+      if(timeLeft <= 0) {
+        clearInterval(timer);
+        nextBtn.classList.remove("hidden");
+        submitBtn.disabled = true;
+        feedback.textContent = "⏱️ Tiempo agotado, pasamos a la siguiente pista...";
+      }
+    }, 1000);
+  }
+
+  function showPista() {
+    if(currentIndex >= pistas.length) {
+      // Mostrar imágenes finales
+      document.getElementById("pistaContainer").classList.add("hidden");
+      respuesta.classList.add("hidden");
+      submitBtn.classList.add("hidden");
+      nextBtn.classList.add("hidden");
+      finalImages.classList.remove("hidden");
+      return;
+    }
+    const pista = pistas[currentIndex];
+    pistaTexto.textContent = pista.texto;
+    feedback.textContent = "";
+    respuesta.value = "";
+    submitBtn.disabled = false;
+    nextBtn.classList.add("hidden");
+    startTimer();
+  }
+
+  submitBtn.addEventListener("click", () => {
+    clearInterval(timer);
+    nextBtn.classList.remove("hidden");
+    submitBtn.disabled = true;
+    feedback.textContent = "✅ Siguiente pista...";
+  });
+
+  nextBtn.addEventListener("click", () => {
+    currentIndex++;
+    showPista();
+  });
+
+  startBtn.addEventListener("click", () => {
+    portada.classList.add("hidden");
+    juego.classList.remove("hidden");
+    showPista();
+  });
+</script>
+</body>
+</html>
